@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Board Pro | Портфолио Артема Цветкова</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
+</head>
+<body data-theme="light">
+    <!-- Уведомления -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Модальное окно для создания/редактирования задачи -->
+    <div id="task-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2 id="modal-title">Новая задача</h2>
+            <form id="task-form">
+                <div class="form-group">
+                    <label for="task-title">Название задачи *</label>
+                    <input type="text" id="task-title" required autocomplete="off">
+                </div>
+                
+                <div class="form-group">
+                    <label for="task-description">Описание</label>
+                    <textarea id="task-description" rows="3" autocomplete="off"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="task-priority">Приоритет</label>
+                        <select id="task-priority">
+                            <option value="low">Низкий</option>
+                            <option value="medium" selected>Средний</option>
+                            <option value="high">Высокий</option>
+                            <option value="critical">Критический</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="task-deadline">Дедлайн</label>
+                        <input type="text" id="task-deadline" class="date-picker" placeholder="Выберите дату" autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-tags">Теги (через запятую)</label>
+                    <input type="text" id="task-tags" placeholder="работа, срочно, фича" autocomplete="off">
+                    <div class="tags-preview" id="tags-preview"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="task-color">Цвет метки</label>
+                    <div class="color-picker">
+                        <input type="color" id="task-color" value="#4f46e5">
+                        <div class="color-presets">
+                            <span class="color-option" style="background-color: #4f46e5;" data-color="#4f46e5"></span>
+                            <span class="color-option" style="background-color: #10b981;" data-color="#10b981"></span>
+                            <span class="color-option" style="background-color: #f59e0b;" data-color="#f59e0b"></span>
+                            <span class="color-option" style="background-color: #ef4444;" data-color="#ef4444"></span>
+                            <span class="color-option" style="background-color: #8b5cf6;" data-color="#8b5cf6"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary modal-cancel">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить задачу</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Основной контейнер -->
+    <div class="app-container">
+        <!-- Боковая панель -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1><i class="fas fa-tasks"></i> Kanban Pro</h1>
+                <p class="subtitle">Продвинутый планировщик задач</p>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fas fa-plus-circle"></i> Создать</h3>
+                <button id="new-task-btn" class="btn btn-primary btn-block">
+                    <i class="fas fa-plus"></i> Новая задача
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fas fa-filter"></i> Фильтры</h3>
+                <div class="filter-group">
+                    <button class="filter-btn active" data-filter="all">Все задачи</button>
+                    <button class="filter-btn" data-filter="today">На сегодня</button>
+                    <button class="filter-btn" data-filter="overdue">Просроченные</button>
+                    <button class="filter-btn" data-filter="high">Высокий приоритет</button>
+                </div>
+
+                <h4>По тегам:</h4>
+                <div class="tags-filter" id="tags-filter">
+                    <!-- Теги будут добавляться динамически -->
+                </div>
+
+                <h4>Сортировка:</h4>
+                <select id="sort-select" class="form-select">
+                    <option value="created">По дате создания</option>
+                    <option value="deadline">По дедлайну</option>
+                    <option value="priority">По приоритету</option>
+                    <option value="title">По названию</option>
+                </select>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fas fa-chart-bar"></i> Статистика</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Всего:</span>
+                        <span class="stat-value" id="stat-total">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Выполнено:</span>
+                        <span class="stat-value" id="stat-completed">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">В процессе:</span>
+                        <span class="stat-value" id="stat-inprogress">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Просрочено:</span>
+                        <span class="stat-value" id="stat-overdue">0</span>
+                    </div>
+                </div>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+                <div class="progress-text" id="progress-text">0% выполнено</div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3><i class="fas fa-cog"></i> Настройки</h3>
+                <div class="settings">
+                    <label class="switch">
+                        <input type="checkbox" id="theme-toggle">
+                        <span class="slider"></span>
+                        <span class="switch-label">Темная тема</span>
+                    </label>
+                    
+                    <label class="switch">
+                        <input type="checkbox" id="sound-toggle" checked>
+                        <span class="slider"></span>
+                        <span class="switch-label">Звуки</span>
+                    </label>
+                    
+                    <button id="export-btn" class="btn btn-secondary btn-block">
+                        <i class="fas fa-download"></i> Экспорт данных
+                    </button>
+                    
+                    <button id="clear-btn" class="btn btn-danger btn-block">
+                        <i class="fas fa-trash"></i> Очистить всё
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>Проект для портфолио <br>
+                <a href="https://artmtsvetkov04-prog.github.io/artem-portfolio/" target="_blank">Артема Цветкова</a></p>
+            </div>
+        </aside>
+
+        <!-- Основное содержимое -->
+        <main class="main-content">
+            <!-- Панель поиска -->
+            <header class="main-header">
+                <div class="search-container">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Поиск задач..." autocomplete="off">
+                    <div class="search-actions">
+                        <button id="search-clear" class="btn-icon" title="Очистить поиск">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <button id="calendar-view-btn" class="btn btn-secondary">
+                        <i class="fas fa-calendar-alt"></i> Календарь
+                    </button>
+                    <button id="quick-add-btn" class="btn btn-primary">
+                        <i class="fas fa-bolt"></i> Быстрое добавление
+                    </button>
+                </div>
+            </header>
+
+            <!-- Доска Kanban -->
+            <section class="kanban-board" id="kanban-board">
+                <!-- Колонка 1: К выполнению -->
+                <div class="kanban-column" data-status="todo">
+                    <div class="column-header">
+                        <h3><i class="fas fa-circle" style="color: #94a3b8;"></i> К выполнению</h3>
+                        <span class="column-counter" id="counter-todo">0</span>
+                    </div>
+                    <div class="column-content" data-dropzone="todo">
+                        <!-- Задачи будут добавляться динамически -->
+                    </div>
+                    <div class="column-footer">
+                        <button class="btn-add-task" data-column="todo">
+                            <i class="fas fa-plus"></i> Добавить задачу
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Колонка 2: В процессе -->
+                <div class="kanban-column" data-status="inprogress">
+                    <div class="column-header">
+                        <h3><i class="fas fa-circle" style="color: #f59e0b;"></i> В процессе</h3>
+                        <span class="column-counter" id="counter-inprogress">0</span>
+                    </div>
+                    <div class="column-content" data-dropzone="inprogress">
+                        <!-- Задачи будут добавляться динамически -->
+                    </div>
+                    <div class="column-footer">
+                        <button class="btn-add-task" data-column="inprogress">
+                            <i class="fas fa-plus"></i> Добавить задачу
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Колонка 3: На проверке -->
+                <div class="kanban-column" data-status="review">
+                    <div class="column-header">
+                        <h3><i class="fas fa-circle" style="color: #8b5cf6;"></i> На проверке</h3>
+                        <span class="column-counter" id="counter-review">0</span>
+                    </div>
+                    <div class="column-content" data-dropzone="review">
+                        <!-- Задачи будут добавляться динамически -->
+                    </div>
+                    <div class="column-footer">
+                        <button class="btn-add-task" data-column="review">
+                            <i class="fas fa-plus"></i> Добавить задачу
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Колонка 4: Выполнено -->
+                <div class="kanban-column" data-status="done">
+                    <div class="column-header">
+                        <h3><i class="fas fa-circle" style="color: #10b981;"></i> Выполнено</h3>
+                        <span class="column-counter" id="counter-done">0</span>
+                    </div>
+                    <div class="column-content" data-dropzone="done">
+                        <!-- Задачи будут добавляться динамически -->
+                    </div>
+                    <div class="column-footer">
+                        <button class="btn-add-task" data-column="done">
+                            <i class="fas fa-plus"></i> Добавить задачу
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Панель быстрого добавления (скрыта по умолчанию) -->
+            <div class="quick-add-panel" id="quick-add-panel">
+                <input type="text" id="quick-add-input" placeholder="Введите название задачи и нажмите Enter..." autocomplete="off">
+                <button id="quick-add-submit" class="btn btn-primary">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+
+            <!-- Календарный вид (скрыт по умолчанию) -->
+            <section class="calendar-view" id="calendar-view">
+                <div class="calendar-header">
+                    <h3><i class="fas fa-calendar-week"></i> Календарь задач</h3>
+                    <button id="calendar-close" class="btn-icon">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Календарь будет генерироваться динамически -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Скрипты -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/l10n/ru.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
